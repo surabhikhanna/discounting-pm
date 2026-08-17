@@ -1,0 +1,2221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discounting Product Dashboard</title>
+  <style>
+    :root {
+      --bg: #f5f4f2;
+      --surface: #ffffff;
+      --surface2: #f0eeeb;
+      --border: #e2dfd9;
+      --text: #1a1a18;
+      --text-muted: #6b6860;
+      --accent: #2d6a4f;
+      --accent-light: #e8f3ee;
+      --warn: #b45309;
+      --warn-light: #fef3c7;
+      --danger: #c0392b;
+      --danger-light: #fdecea;
+      --blue: #1d4ed8;
+      --blue-light: #eff6ff;
+      --purple: #6d28d9;
+      --purple-light: #f5f3ff;
+      --radius: 10px;
+      --shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.3px; }
+    header .date { font-size: 0.82rem; color: var(--text-muted); }
+
+    /* ── Nav tabs ── */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      display: flex;
+      gap: 0;
+    }
+    nav button {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 12px 18px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    nav button.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    nav button:hover:not(.active) { color: var(--text); }
+
+    /* ── Main layout ── */
+    main { padding: 28px 32px; max-width: 1300px; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card-header h2 { font-size: 0.95rem; font-weight: 700; }
+    .card-header .count {
+      background: var(--surface2);
+      border-radius: 20px;
+      padding: 2px 9px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .card-body { padding: 16px 20px; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ghost {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .btn-danger { background: var(--danger-light); color: var(--danger); border: none; }
+    .btn-sm { padding: 4px 10px; font-size: 0.75rem; }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .badge-high { background: var(--danger-light); color: var(--danger); }
+    .badge-medium { background: var(--warn-light); color: var(--warn); }
+    .badge-low { background: var(--accent-light); color: var(--accent); }
+    .badge-done { background: var(--surface2); color: var(--text-muted); }
+    .badge-inprogress { background: var(--blue-light); color: var(--blue); }
+    .badge-blocked { background: var(--danger-light); color: var(--danger); }
+    .badge-notstarted { background: var(--surface2); color: var(--text-muted); }
+
+    /* ── Action Items ── */
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) { .action-grid { grid-template-columns: 1fr; } }
+
+    .item-list { display: flex; flex-direction: column; gap: 0; }
+    .item-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-row.done .item-title { text-decoration: line-through; color: var(--text-muted); }
+
+    .item-check {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .item-body { flex: 1; min-width: 0; }
+    .item-title { font-size: 0.88rem; font-weight: 500; line-height: 1.4; word-break: break-word; }
+    .item-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .item-meta span { font-size: 0.73rem; color: var(--text-muted); }
+    .item-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 5px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      transition: background 0.15s;
+    }
+    .icon-btn:hover { background: var(--surface2); color: var(--text); }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 20px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    .empty-state .icon { font-size: 2rem; margin-bottom: 8px; }
+
+    /* ── Workstreams ── */
+    .workstream-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 900px) { .workstream-grid { grid-template-columns: 1fr; } }
+
+    .ws-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .ws-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .ws-header-left { flex: 1; min-width: 0; }
+    .ws-header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .ws-title { font-size: 0.95rem; font-weight: 700; }
+    .ws-subtitle { font-size: 0.78rem; color: var(--text-muted); margin-top: 3px; }
+    .ws-progress { margin: 12px 0 4px; }
+    .progress-bar-bg {
+      background: var(--surface2);
+      border-radius: 20px;
+      height: 6px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      background: var(--accent);
+      height: 100%;
+      border-radius: 20px;
+      transition: width 0.4s;
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .ws-section-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      margin: 14px 0 6px;
+    }
+    .ws-phases-list { display: flex; flex-direction: column; gap: 6px; }
+    .ws-phase-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .ws-phase-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--accent);
+    }
+    .ws-phase-dot.blocked  { background: var(--danger); }
+    .ws-phase-dot.done     { background: #9ca3af; }
+    .ws-phase-dot.notstarted { background: var(--border); border: 1px solid var(--text-muted); }
+    .ws-phase-name { flex: 1; font-weight: 500; }
+    .ws-phase-pct  { font-size: 0.72rem; color: var(--text-muted); flex-shrink: 0; }
+    .ws-phase-mini-bar {
+      width: 60px; height: 4px;
+      background: var(--surface2);
+      border-radius: 20px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .ws-phase-mini-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 20px;
+    }
+
+    .ws-links-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .ws-link-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--blue-light);
+      color: var(--blue);
+      border-radius: 20px;
+      padding: 3px 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: opacity 0.15s;
+    }
+    .ws-link-chip:hover { opacity: 0.75; }
+
+    .ws-update {
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .ws-actions { display: flex; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+    /* ── Workstream large modal ── */
+    .ws-modal-large { max-width: 820px !important; }
+    .ws-modal-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      padding: 0 !important;
+    }
+    .ws-modal-col {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      max-height: 75vh;
+    }
+    .ws-modal-col + .ws-modal-col {
+      border-left: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 0 0 14px 0;
+    }
+    .ws-col-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: -4px;
+    }
+
+    /* phase / link rows in modal */
+    .ws-edit-phase-row, .ws-edit-link-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+    .ws-edit-row-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ws-edit-row-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ws-edit-row-fields-3 { display: grid; grid-template-columns: 2fr 1fr 60px; gap: 8px; }
+    .ws-add-btn {
+      background: none;
+      border: 1px dashed var(--border);
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+    .ws-add-btn:hover { background: var(--surface2); color: var(--text); }
+
+    /* ── Features within a phase ── */
+    .ws-features-block {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .ws-features-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .ws-feature-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .ws-feature-input {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 7px;
+      font-size: 0.76rem;
+      font-family: inherit;
+      outline: none;
+      background: var(--bg);
+    }
+    .ws-feature-input:focus { border-color: var(--accent); background: var(--surface); }
+    .ws-add-feature-btn {
+      font-size: 0.72rem;
+      color: var(--accent);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      padding: 2px 0;
+    }
+    .ws-add-feature-btn:hover { text-decoration: underline; }
+
+    /* ── Feature chips on card ── */
+    .ws-phase-features {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+      padding-left: 15px;
+    }
+    .ws-feature-chip {
+      font-size: 0.7rem;
+      background: var(--surface2);
+      color: var(--text-muted);
+      border-radius: 4px;
+      padding: 2px 7px;
+    }
+
+    /* ── Nested action items on workstream card ── */
+    .ws-nested-items { display: flex; flex-direction: column; gap: 0; }
+    .ws-nested-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .ws-nested-item:last-child { border-bottom: none; }
+    .ws-nested-item.done .ws-nested-title { text-decoration: line-through; color: var(--text-muted); }
+    .ws-nested-check {
+      width: 15px; height: 15px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ws-nested-title { flex: 1; font-weight: 500; line-height: 1.35; }
+    .ws-nested-add {
+      background: none;
+      border: none;
+      font-size: 0.76rem;
+      color: var(--accent);
+      cursor: pointer;
+      padding: 0;
+      font-weight: 600;
+    }
+    .ws-nested-add:hover { text-decoration: underline; }
+
+    /* ── Modals ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.35);
+      z-index: 100;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 32px 20px;
+      overflow-y: auto;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+      max-height: none;
+      margin: auto;
+    }
+    .modal-header {
+      padding: 18px 22px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 { font-size: 1rem; font-weight: 700; }
+    .modal-body { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+    .modal-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus { border-color: var(--accent); }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+
+    /* ── Wins ── */
+    .wins-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) { .wins-grid { grid-template-columns: 1fr; } }
+
+    .win-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .win-item:last-child { border-bottom: none; }
+    .win-emoji { font-size: 1.3rem; flex-shrink: 0; margin-top: 1px; }
+    .win-body { flex: 1; }
+    .win-title { font-size: 0.88rem; font-weight: 600; }
+    .win-date { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+    .win-desc { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; line-height: 1.5; }
+
+    /* ── L&D ── */
+    .ld-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) { .ld-grid { grid-template-columns: 1fr; } }
+
+    .ld-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .ld-item:last-child { border-bottom: none; }
+    .ld-type-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 2px; }
+    .ld-body { flex: 1; }
+    .ld-title { font-size: 0.88rem; font-weight: 600; }
+    .ld-meta { display: flex; gap: 8px; margin-top: 4px; align-items: center; flex-wrap: wrap; }
+    .ld-notes { font-size: 0.8rem; color: var(--text-muted); margin-top: 5px; line-height: 1.5; }
+
+    /* ── Stats strip ── */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 700px) { .stats-strip { grid-template-columns: repeat(2, 1fr); } }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .stat-num { font-size: 1.7rem; font-weight: 800; letter-spacing: -1px; color: var(--accent); }
+    .stat-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── Filter row ── */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-row select, .filter-row input {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-family: inherit;
+      background: var(--surface);
+      outline: none;
+    }
+    .filter-row input { min-width: 180px; }
+
+    .overdue-badge {
+      background: var(--danger-light);
+      color: var(--danger);
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 7px;
+    }
+    .owner-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--purple-light);
+      color: var(--purple);
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 1px 8px;
+    }
+
+/* ── Sort controls ── */
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sort-select {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-family: inherit;
+  background: var(--surface);
+  outline: none;
+  color: var(--text-muted);
+}
+
+/* ── Source badge in inbox ── */
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface2);
+  border-radius: 20px;
+  padding: 2px 9px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* ── Extract action items modal ── */
+.extract-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.extract-row:last-child { border-bottom: none; }
+.extract-check { width: 16px; height: 16px; margin-top: 3px; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
+.extract-body { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.extract-title-input {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 0.83rem;
+  font-family: inherit;
+  width: 100%;
+  outline: none;
+}
+.extract-title-input:focus { border-color: var(--accent); }
+.extract-selects { display: flex; gap: 8px; }
+.extract-selects select {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.76rem;
+  font-family: inherit;
+  background: var(--surface);
+  outline: none;
+  flex: 1;
+}
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>✦ Discounting Product Dashboard</h1>
+    <div style="font-size:0.78rem;color:var(--text-muted);margin-top:2px;">Product Manager: Surabhi Khanna</div>
+    <div style="font-size:0.76rem;color:var(--text-muted);margin-top:3px;font-style:italic;">Goal: Source of truth for all open product action items and workstreams for the Discounting Platform team</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <span class="date" id="headerDate"></span>
+    <button onclick="exportData()" title="Export all data as JSON backup"
+      style="font-size:0.75rem;padding:5px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);cursor:pointer;color:var(--text-muted);">⬇ Export</button>
+    <label title="Import a previously exported JSON backup"
+      style="font-size:0.75rem;padding:5px 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);cursor:pointer;color:var(--text-muted);">⬆ Import
+      <input type="file" accept=".json" onchange="importData(event)" style="display:none;" />
+    </label>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('action-items', this)">Action Items</button>
+  <button onclick="switchTab('workstreams', this)">Workstreams</button>
+  <button onclick="switchTab('wins', this)">Key Decisions & Wins</button>
+  <button onclick="switchTab('ld', this)">Learning &amp; Dev</button>
+  <button onclick="switchTab('inbox', this)">Things to Know</button>
+</nav>
+
+<main>
+
+  <!-- ══════════════ ACTION ITEMS ══════════════ -->
+  <div class="page active" id="page-action-items">
+    <div class="stats-strip" id="ai-stats"></div>
+    <div class="toolbar-row">
+      <div class="filter-row">
+        <input type="text" id="ai-search" placeholder="Search…" oninput="renderActionItems()" />
+        <select id="ai-filter-priority" onchange="renderActionItems()">
+          <option value="">All priorities</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <select id="ai-filter-status" onchange="renderActionItems()">
+          <option value="">All</option>
+          <option value="open">Open only</option>
+          <option value="done">Done only</option>
+        </select>
+        <select class="sort-select" id="ai-sort" onchange="renderActionItems()">
+          <option value="priority">Sort: Priority</option>
+          <option value="az">Sort: A–Z</option>
+          <option value="due">Sort: Due Date</option>
+          <option value="newest">Sort: Newest</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="openAIModal()">+ Add Item</button>
+    </div>
+
+    <div class="action-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Open</h2>
+          <span class="count" id="ai-open-count">0</span>
+        </div>
+        <div class="card-body">
+          <div class="item-list" id="ai-open-list"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h2>Completed</h2>
+          <span class="count" id="ai-done-count">0</span>
+        </div>
+        <div class="card-body">
+          <div class="item-list" id="ai-done-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ WORKSTREAMS ══════════════ -->
+  <div class="page" id="page-workstreams">
+    <div class="toolbar-row">
+      <select class="sort-select" id="ws-sort" onchange="renderWorkstreams()">
+        <option value="status">Sort: Status</option>
+        <option value="az">Sort: A–Z</option>
+      </select>
+      <button class="btn btn-primary" onclick="openWSModal()">+ Add Workstream</button>
+    </div>
+    <div class="workstream-grid" id="ws-grid"></div>
+  </div>
+
+  <!-- ══════════════ WINS ══════════════ -->
+  <div class="page" id="page-wins">
+    <div class="toolbar-row">
+      <select class="sort-select" id="wins-sort" onchange="renderWins()">
+        <option value="newest">Sort: Newest</option>
+        <option value="az">Sort: A–Z</option>
+      </select>
+      <button class="btn btn-primary" onclick="openWinModal()">+ Log Win</button>
+    </div>
+    <div class="wins-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>🏆 Key Decisions & Wins</h2>
+          <span class="count" id="wins-count">0</span>
+        </div>
+        <div class="card-body">
+          <div class="item-list" id="wins-list"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h2>💬 Shoutouts &amp; Feedback</h2>
+          <span class="count" id="shoutout-count">0</span>
+        </div>
+        <div class="card-body">
+          <div class="item-list" id="shoutout-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ THINGS TO KNOW / INBOX ══════════════ -->
+  <div class="page" id="page-inbox">
+    <div style="margin-bottom:18px;">
+      <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:14px;">Paste in Slack threads, emails, or notes. Select action items to push directly to a workstream. Mark as processed once distilled.</p>
+      <div class="toolbar-row" style="margin-bottom:0;">
+        <select class="sort-select" id="inbox-sort" onchange="renderInbox()">
+          <option value="newest">Sort: Newest</option>
+          <option value="az">Sort: A–Z</option>
+        </select>
+        <button class="btn btn-primary" onclick="openInboxModal()">+ Add Thread / Note</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;" id="inbox-grid-wrapper">
+      <div class="card">
+        <div class="card-header">
+          <h2>📥 Unprocessed</h2>
+          <span class="count" id="inbox-unprocessed-count">0</span>
+        </div>
+        <div class="card-body">
+          <div class="item-list" id="inbox-unprocessed-list"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h2>✅ Processed</h2>
+          <span class="count" id="inbox-processed-count">0</span>
+        </div>
+        <div class="card-body">
+          <div class="item-list" id="inbox-processed-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ L&D ══════════════ -->
+  <div class="page" id="page-ld">
+    <div class="toolbar-row">
+      <select class="sort-select" id="ld-sort" onchange="renderLD()">
+        <option value="status">Sort: Status</option>
+        <option value="az">Sort: A–Z</option>
+        <option value="newest">Sort: Newest</option>
+      </select>
+      <button class="btn btn-primary" onclick="openLDModal()">+ Add Item</button>
+    </div>
+    <div class="ld-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>📚 In Progress</h2>
+          <span class="count" id="ld-inprogress-count">0</span>
+        </div>
+        <div class="card-body">
+          <div class="item-list" id="ld-inprogress-list"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h2>✅ Completed</h2>
+          <span class="count" id="ld-done-count">0</span>
+        </div>
+        <div class="card-body">
+          <div class="item-list" id="ld-done-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ══════════════ MODALS ══════════════ -->
+
+<!-- Action Item Modal -->
+<div class="modal-overlay" id="ai-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="ai-modal-title">Add Action Item</h3>
+      <button class="icon-btn" onclick="closeModal('ai-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ai-edit-id" />
+      <div class="form-group">
+        <label>Title *</label>
+        <input type="text" id="ai-title" placeholder="What needs to happen?" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="form-group">
+          <label>Priority</label>
+          <select id="ai-priority">
+            <option value="high">High</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Due Date</label>
+          <input type="date" id="ai-due" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Workstream</label>
+        <select id="ai-workstream-id">
+          <option value="">— None —</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Owner</label>
+        <input type="text" id="ai-owner" placeholder="e.g. Surabhi, Adi Thakur…" list="ai-owners-datalist" autocomplete="off" />
+        <datalist id="ai-owners-datalist"></datalist>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="ai-notes" placeholder="Any context or links…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('ai-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveActionItem()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Workstream Modal -->
+<div class="modal-overlay" id="ws-modal">
+  <div class="modal ws-modal-large">
+    <div class="modal-header">
+      <h3 id="ws-modal-title">Add Workstream</h3>
+      <button class="icon-btn" onclick="closeModal('ws-modal')">✕</button>
+    </div>
+    <input type="hidden" id="ws-edit-id" />
+    <div class="modal-body ws-modal-body">
+
+      <!-- LEFT: Core details -->
+      <div class="ws-modal-col">
+        <div class="ws-col-title">Details</div>
+        <div class="form-group">
+          <label>Workstream Name *</label>
+          <input type="text" id="ws-name" placeholder="e.g. Continuity Offers, Coupon Page…" />
+        </div>
+        <div class="form-group">
+          <label>Tagline / Goal</label>
+          <input type="text" id="ws-tagline" placeholder="One-line description" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label>Overall Status</label>
+            <select id="ws-status">
+              <option value="inprogress">In Progress</option>
+              <option value="notstarted">Not Started</option>
+              <option value="blocked">Blocked</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Project Health</label>
+            <select id="ws-health">
+              <option value="green">🟢 Green</option>
+              <option value="yellow">🟡 Yellow</option>
+              <option value="red">🔴 Red</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Latest Update / Notes</label>
+          <textarea id="ws-update" style="min-height:110px;" placeholder="What's the current status, blockers, or next steps?"></textarea>
+        </div>
+      </div>
+
+      <!-- RIGHT: Phasing Plan + Links -->
+      <div class="ws-modal-col">
+        <div class="ws-col-title">Phasing Plan</div>
+        <div id="ws-phases-editor"></div>
+        <button class="ws-add-btn" onclick="addWSPhase()">+ Add Phase</button>
+
+        <div class="ws-col-title" style="margin-top:6px;">PCRs &amp; Docs</div>
+        <div id="ws-links-editor"></div>
+        <button class="ws-add-btn" onclick="addWSLink()">+ Add Link</button>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('ws-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveWorkstream()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Win Modal -->
+<div class="modal-overlay" id="win-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="win-modal-title">Log a Win</h3>
+      <button class="icon-btn" onclick="closeModal('win-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="win-edit-id" />
+      <div class="form-group">
+        <label>Title *</label>
+        <input type="text" id="win-title" placeholder="What did you accomplish?" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="form-group">
+          <label>Type</label>
+          <select id="win-type">
+            <option value="win">🏆 Win</option>
+            <option value="shoutout">💬 Shoutout / Feedback</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="win-date" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description / Impact</label>
+        <textarea id="win-desc" placeholder="What was the impact? Who noticed?"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('win-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveWin()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Inbox Modal -->
+<div class="modal-overlay" id="inbox-modal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h3 id="inbox-modal-title">Add Thread / Note</h3>
+      <button class="icon-btn" onclick="closeModal('inbox-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="inbox-edit-id" />
+      <div class="form-group">
+        <label>Title / Subject *</label>
+        <input type="text" id="inbox-title" placeholder="e.g. Slack thread: Continuity Offers launch blockers" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-group">
+          <label>Source</label>
+          <select id="inbox-source">
+            <option value="slack">💬 Slack</option>
+            <option value="email">📧 Email</option>
+            <option value="meeting">🗓 Meeting</option>
+            <option value="doc">📄 Doc / Note</option>
+            <option value="other">💡 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Distill into</label>
+          <select id="inbox-dest">
+            <option value="">— TBD —</option>
+            <option value="action-items">Action Items</option>
+            <option value="workstreams">Workstreams</option>
+            <option value="wins">Wins</option>
+            <option value="ld">L&amp;D</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Thread / Notes</label>
+        <textarea id="inbox-body" style="min-height:140px;" placeholder="Paste the thread, key points, or raw notes here…"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Open Actions identified</label>
+        <textarea id="inbox-actions" style="min-height:70px;" placeholder="Bullet out any actions you spotted…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('inbox-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveInboxItem()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Extract Action Items Modal -->
+<div class="modal-overlay" id="extract-modal">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-header">
+      <h3>Create Action Items</h3>
+      <button class="icon-btn" onclick="closeModal('extract-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="extract-inbox-id" />
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:4px;">Select actions to create. Edit titles, set priority and workstream for each.</p>
+      <div id="extract-rows-list"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('extract-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveExtractedItems()">Create Selected</button>
+    </div>
+  </div>
+</div>
+
+<!-- L&D Modal -->
+<div class="modal-overlay" id="ld-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="ld-modal-title">Add L&amp;D Item</h3>
+      <button class="icon-btn" onclick="closeModal('ld-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ld-edit-id" />
+      <div class="form-group">
+        <label>Title *</label>
+        <input type="text" id="ld-title" placeholder="Book, course, skill, goal…" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+        <div class="form-group">
+          <label>Type</label>
+          <select id="ld-type">
+            <option value="book">📖 Book</option>
+            <option value="course">🎓 Course</option>
+            <option value="skill">🛠 Skill</option>
+            <option value="goal">🎯 Goal</option>
+            <option value="other">💡 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="ld-status">
+            <option value="inprogress">In Progress</option>
+            <option value="notstarted">Not Started</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes / Takeaways</label>
+        <textarea id="ld-notes" placeholder="Key lessons, links, or context…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('ld-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLDItem()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Storage helpers ──
+const load = (key, def) => { try { return JSON.parse(localStorage.getItem(key)) || def; } catch { return def; } };
+const save = (key, val) => localStorage.setItem(key, JSON.stringify(val));
+const uid = () => '_' + Math.random().toString(36).slice(2, 9);
+
+// ── State ──
+let actionItems = load('ai_items', []);
+let workstreams = load('ws_items', []);
+let wins        = load('win_items', []);
+let ldItems     = load('ld_items', []);
+
+// ── Export / Import ──
+const DATA_KEYS = ['ai_items','ws_items','win_items','ld_items','inbox_items','ai_known_owners'];
+
+function exportData() {
+  const snapshot = {};
+  DATA_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v) snapshot[k] = JSON.parse(v); });
+  const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `discounting-dashboard-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importData(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      DATA_KEYS.forEach(k => { if (data[k] !== undefined) localStorage.setItem(k, JSON.stringify(data[k])); });
+      location.reload();
+    } catch { alert('Invalid backup file.'); }
+  };
+  reader.readAsText(file);
+}
+
+// ── Date helpers ──
+const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+const isItemOverdue = (item) => item.due && !item.done && new Date(item.due + 'T23:59:59') < new Date();
+
+function setHeaderDate() {
+  document.getElementById('headerDate').textContent = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+}
+
+// ── Tab switching ──
+function switchTab(tab, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'action-items') renderActionItems();
+  if (tab === 'workstreams') renderWorkstreams();
+  if (tab === 'wins') renderWins();
+  if (tab === 'ld') renderLD();
+  if (tab === 'inbox') renderInbox();
+}
+
+// ── Modal helpers ──
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ── Escape HTML ──
+function escHtml(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ════════════════════════════════════════
+// ACTION ITEMS
+// ════════════════════════════════════════
+function buildWSOptions(selectedId) {
+  const none = `<option value="">— None —</option>`;
+  const opts = workstreams.map(ws =>
+    `<option value="${ws.id}" ${ws.id === selectedId ? 'selected' : ''}>${escHtml(ws.name)}</option>`
+  ).join('');
+  return none + opts;
+}
+
+function openAIModal(id, presetWsId) {
+  document.getElementById('ai-modal-title').textContent = id ? 'Edit Action Item' : 'Add Action Item';
+  document.getElementById('ai-edit-id').value = id || '';
+  const sel = document.getElementById('ai-workstream-id');
+  // Populate owner datalist from known owners
+  const knownOwners = load('ai_known_owners', []);
+  document.getElementById('ai-owners-datalist').innerHTML =
+    knownOwners.map(o => `<option value="${escHtml(o)}">`).join('');
+  if (id) {
+    const item = actionItems.find(i => i.id === id);
+    document.getElementById('ai-title').value    = item.title;
+    document.getElementById('ai-priority').value = item.priority;
+    document.getElementById('ai-due').value      = item.due || '';
+    document.getElementById('ai-owner').value    = item.owner || '';
+    document.getElementById('ai-notes').value    = item.notes || '';
+    sel.innerHTML = buildWSOptions(item.workstreamId || '');
+  } else {
+    document.getElementById('ai-title').value    = '';
+    document.getElementById('ai-priority').value = 'medium';
+    document.getElementById('ai-due').value      = '';
+    document.getElementById('ai-owner').value    = '';
+    document.getElementById('ai-notes').value    = '';
+    sel.innerHTML = buildWSOptions(presetWsId || '');
+  }
+  openModal('ai-modal');
+}
+
+function saveActionItem() {
+  const title = document.getElementById('ai-title').value.trim();
+  if (!title) { alert('Title is required.'); return; }
+  const id = document.getElementById('ai-edit-id').value;
+  const existing = id ? actionItems.find(i => i.id === id) : null;
+  const wsId  = document.getElementById('ai-workstream-id').value;
+  const wsName = wsId ? (workstreams.find(w => w.id === wsId)?.name || '') : '';
+  const owner  = document.getElementById('ai-owner').value.trim();
+  // Persist owner to known owners list
+  if (owner) {
+    const knownOwners = load('ai_known_owners', []);
+    if (!knownOwners.includes(owner)) {
+      knownOwners.push(owner);
+      save('ai_known_owners', knownOwners);
+    }
+  }
+  const item = {
+    id: id || uid(),
+    title,
+    priority: document.getElementById('ai-priority').value,
+    due: document.getElementById('ai-due').value,
+    owner,
+    workstreamId: wsId,
+    workstream: wsName,
+    notes: document.getElementById('ai-notes').value.trim(),
+    done: existing ? existing.done : false,
+    createdAt: existing ? existing.createdAt : Date.now(),
+  };
+  if (id) {
+    actionItems = actionItems.map(i => i.id === id ? item : i);
+  } else {
+    actionItems.push(item);
+  }
+  save('ai_items', actionItems);
+  closeModal('ai-modal');
+  renderActionItems();
+}
+
+function toggleAIDone(id) {
+  actionItems = actionItems.map(i => i.id === id ? { ...i, done: !i.done } : i);
+  save('ai_items', actionItems);
+  renderActionItems();
+}
+
+function deleteAI(id) {
+  if (!confirm('Delete this action item?')) return;
+  actionItems = actionItems.filter(i => i.id !== id);
+  save('ai_items', actionItems);
+  renderActionItems();
+}
+
+function renderActionItems() {
+  const search = document.getElementById('ai-search').value.toLowerCase();
+  const filterPri = document.getElementById('ai-filter-priority').value;
+  const filterStatus = document.getElementById('ai-filter-status').value;
+
+  let filtered = actionItems.filter(i => {
+    if (search && !i.title.toLowerCase().includes(search) && !(i.workstream||'').toLowerCase().includes(search) && !(i.notes||'').toLowerCase().includes(search)) return false;
+    if (filterPri && i.priority !== filterPri) return false;
+    if (filterStatus === 'open' && i.done) return false;
+    if (filterStatus === 'done' && !i.done) return false;
+    return true;
+  });
+
+  const sortVal = document.getElementById('ai-sort')?.value || 'priority';
+  const pOrder = { high: 0, medium: 1, low: 2 };
+  const aiSortFn = (a, b) => {
+    if (sortVal === 'az')       return a.title.localeCompare(b.title);
+    if (sortVal === 'due')      return (a.due || 'z').localeCompare(b.due || 'z');
+    if (sortVal === 'newest')   return b.createdAt - a.createdAt;
+    // default: priority then due
+    return (pOrder[a.priority] - pOrder[b.priority]) || (a.due || 'z').localeCompare(b.due || 'z');
+  };
+  const open = filtered.filter(i => !i.done).sort(aiSortFn);
+  const done = filtered.filter(i => i.done).sort(aiSortFn);
+
+  document.getElementById('ai-open-count').textContent = open.length;
+  document.getElementById('ai-done-count').textContent = done.length;
+
+  const total = actionItems.filter(i => !i.done).length;
+  const highCount = actionItems.filter(i => !i.done && i.priority === 'high').length;
+  const overdueCount = actionItems.filter(i => isItemOverdue(i)).length;
+  const doneCount = actionItems.filter(i => i.done).length;
+  document.getElementById('ai-stats').innerHTML = `
+    <div class="stat-box"><div class="stat-num">${total}</div><div class="stat-label">Open items</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--danger)">${highCount}</div><div class="stat-label">High priority</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:var(--warn)">${overdueCount}</div><div class="stat-label">Overdue</div></div>
+    <div class="stat-box"><div class="stat-num">${doneCount}</div><div class="stat-label">Completed</div></div>
+  `;
+
+  const renderItem = (item) => {
+    const overdue = isItemOverdue(item);
+    return `
+      <div class="item-row ${item.done ? 'done' : ''}">
+        <input class="item-check" type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleAIDone('${item.id}')" />
+        <div class="item-body">
+          <div class="item-title">${escHtml(item.title)}</div>
+          <div class="item-meta">
+            <span class="badge badge-${item.priority}">${item.priority}</span>
+            ${item.owner ? `<span class="owner-badge">👤 ${escHtml(item.owner)}</span>` : ''}
+            ${item.workstream ? `<span>· ${escHtml(item.workstream)}</span>` : ''}
+            ${item.due ? `<span>· Due ${fmtDate(item.due)}</span>` : ''}
+            ${overdue ? `<span class="overdue-badge">Overdue</span>` : ''}
+          </div>
+          ${item.notes ? `<div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">${escHtml(item.notes)}</div>` : ''}
+        </div>
+        <div class="item-actions">
+          <button class="icon-btn" title="Edit" onclick="openAIModal('${item.id}')">✎</button>
+          <button class="icon-btn" title="Delete" onclick="deleteAI('${item.id}')">🗑</button>
+        </div>
+      </div>`;
+  };
+
+  document.getElementById('ai-open-list').innerHTML = open.length
+    ? open.map(renderItem).join('')
+    : `<div class="empty-state"><div class="icon">✅</div>All clear!</div>`;
+
+  document.getElementById('ai-done-list').innerHTML = done.length
+    ? done.map(renderItem).join('')
+    : `<div class="empty-state"><div class="icon">🎯</div>Nothing done yet</div>`;
+}
+
+// ════════════════════════════════════════
+// WORKSTREAMS
+// ════════════════════════════════════════
+const wsStatusLabel = { inprogress: 'In Progress', notstarted: 'Not Started', blocked: 'Blocked', done: 'Done' };
+
+// Temp state for modal editing
+let _wsPhases = [];
+let _wsLinks  = [];
+
+function openWSModal(id) {
+  document.getElementById('ws-modal-title').textContent = id ? 'Edit Workstream' : 'Add Workstream';
+  document.getElementById('ws-edit-id').value = id || '';
+  if (id) {
+    const ws = workstreams.find(w => w.id === id);
+    document.getElementById('ws-name').value    = ws.name;
+    document.getElementById('ws-tagline').value = ws.tagline || '';
+    document.getElementById('ws-status').value  = ws.status;
+    document.getElementById('ws-health').value  = ws.health || 'green';
+    document.getElementById('ws-update').value  = ws.update || '';
+    _wsPhases = JSON.parse(JSON.stringify(ws.phases || []));
+    _wsLinks  = JSON.parse(JSON.stringify(ws.links  || []));
+  } else {
+    document.getElementById('ws-name').value    = '';
+    document.getElementById('ws-tagline').value = '';
+    document.getElementById('ws-status').value  = 'inprogress';
+    document.getElementById('ws-health').value  = 'green';
+    document.getElementById('ws-update').value  = '';
+    _wsPhases = [];
+    _wsLinks  = [];
+  }
+  renderWSPhaseEditor();
+  renderWSLinkEditor();
+  openModal('ws-modal');
+}
+
+// ── Phase editor ──
+function renderWSPhaseEditor() {
+  const el = document.getElementById('ws-phases-editor');
+  if (!_wsPhases.length) { el.innerHTML = ''; return; }
+  el.innerHTML = _wsPhases.map((ph, i) => {
+    const features = ph.features || [];
+    const featureRows = features.map((f, j) => `
+      <div class="ws-feature-input-row">
+        <input class="ws-feature-input" type="text" value="${escHtml(f)}" placeholder="Feature name…"
+          oninput="_wsPhases[${i}].features[${j}]=this.value" />
+        <button class="icon-btn" style="font-size:0.75rem;" onclick="_wsPhases[${i}].features.splice(${j},1);renderWSPhaseEditor()">✕</button>
+      </div>`).join('');
+
+    return `
+    <div class="ws-edit-phase-row">
+      <div class="ws-edit-row-header">
+        <input type="text" value="${escHtml(ph.name)}" placeholder="Phase name…"
+          style="flex:1;border:none;background:none;font-size:0.85rem;font-weight:600;outline:none;color:var(--text);"
+          oninput="_wsPhases[${i}].name=this.value" />
+        <button class="icon-btn" onclick="_wsPhases.splice(${i},1);renderWSPhaseEditor()">✕</button>
+      </div>
+      <div class="ws-edit-row-fields-3">
+        <select style="border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:0.78rem;font-family:inherit;"
+          onchange="_wsPhases[${i}].status=this.value">
+          <option value="notstarted"  ${ph.status==='notstarted'  ?'selected':''}>Not Started</option>
+          <option value="inprogress"  ${ph.status==='inprogress'  ?'selected':''}>In Progress</option>
+          <option value="blocked"     ${ph.status==='blocked'     ?'selected':''}>Blocked</option>
+          <option value="done"        ${ph.status==='done'        ?'selected':''}>Done</option>
+        </select>
+        <input type="text" value="${escHtml(ph.target||'')}" placeholder="Target (e.g. R08)"
+          style="border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:0.78rem;font-family:inherit;"
+          oninput="_wsPhases[${i}].target=this.value" />
+        <input type="number" min="0" max="100" value="${ph.progress||0}" placeholder="%"
+          style="border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:0.78rem;font-family:inherit;"
+          oninput="_wsPhases[${i}].progress=parseInt(this.value)||0" />
+      </div>
+      <div class="ws-features-block">
+        <div class="ws-features-label">Features</div>
+        ${featureRows}
+        <button class="ws-add-feature-btn" onclick="addWSFeature(${i})">+ Add feature</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addWSPhase() {
+  _wsPhases.push({ id: uid(), name: '', status: 'notstarted', progress: 0, target: '', features: [] });
+  renderWSPhaseEditor();
+}
+
+function addWSFeature(phaseIdx) {
+  if (!_wsPhases[phaseIdx].features) _wsPhases[phaseIdx].features = [];
+  _wsPhases[phaseIdx].features.push('');
+  renderWSPhaseEditor();
+}
+
+// ── Link editor ──
+function renderWSLinkEditor() {
+  const el = document.getElementById('ws-links-editor');
+  if (!_wsLinks.length) { el.innerHTML = ''; return; }
+  el.innerHTML = _wsLinks.map((lk, i) => `
+    <div class="ws-edit-link-row">
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input type="text" value="${escHtml(lk.label)}" placeholder="Label (e.g. PRD, PCR-2446)"
+          style="width:120px;border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:0.78rem;font-family:inherit;"
+          oninput="_wsLinks[${i}].label=this.value" />
+        <input type="url" value="${escHtml(lk.url)}" placeholder="https://…"
+          style="flex:1;border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:0.78rem;font-family:inherit;"
+          oninput="_wsLinks[${i}].url=this.value" />
+        <button class="icon-btn" onclick="_wsLinks.splice(${i},1);renderWSLinkEditor()">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function addWSLink() {
+  _wsLinks.push({ label: '', url: '' });
+  renderWSLinkEditor();
+}
+
+// ── Save ──
+function saveWorkstream() {
+  const name = document.getElementById('ws-name').value.trim();
+  if (!name) { alert('Name is required.'); return; }
+  const id = document.getElementById('ws-edit-id').value;
+  const ws = {
+    id: id || uid(),
+    name,
+    tagline:  document.getElementById('ws-tagline').value.trim(),
+    status:   document.getElementById('ws-status').value,
+    health:   document.getElementById('ws-health').value,
+    update:   document.getElementById('ws-update').value.trim(),
+    phases:   JSON.parse(JSON.stringify(_wsPhases)),
+    links:    JSON.parse(JSON.stringify(_wsLinks.filter(l => l.label || l.url))),
+    updatedAt: Date.now(),
+  };
+  if (id) {
+    workstreams = workstreams.map(w => w.id === id ? ws : w);
+  } else {
+    workstreams.push(ws);
+  }
+  save('ws_items', workstreams);
+  closeModal('ws-modal');
+  renderWorkstreams();
+}
+
+function deleteWS(id) {
+  if (!confirm('Delete this workstream?')) return;
+  workstreams = workstreams.filter(w => w.id !== id);
+  save('ws_items', workstreams);
+  renderWorkstreams();
+}
+
+// ── Nested action items within a workstream card ──
+function renderWSNestedItems(wsId) {
+  const items = actionItems.filter(i =>
+    i.workstreamId === wsId || (!i.workstreamId && i.workstream && workstreams.find(w => w.id === wsId)?.name === i.workstream)
+  );
+  const open = items.filter(i => !i.done).sort((a, b) => {
+    const p = { high: 0, medium: 1, low: 2 };
+    return (p[a.priority] - p[b.priority]) || (a.due || 'z').localeCompare(b.due || 'z');
+  });
+  const done = items.filter(i => i.done);
+
+  const renderNested = (item) => `
+    <div class="ws-nested-item ${item.done ? 'done' : ''}">
+      <input class="ws-nested-check" type="checkbox" ${item.done ? 'checked' : ''}
+        onchange="toggleAIDone('${item.id}');renderWorkstreams()" />
+      <span class="ws-nested-title">${escHtml(item.title)}</span>
+      <span class="badge badge-${item.priority}" style="font-size:0.65rem;padding:1px 6px;">${item.priority}</span>
+      ${item.owner ? `<span class="owner-badge" style="font-size:0.65rem;">👤 ${escHtml(item.owner)}</span>` : ''}
+      ${item.due ? `<span style="font-size:0.7rem;color:var(--text-muted);">${fmtDate(item.due)}</span>` : ''}
+      <button class="icon-btn" style="font-size:0.75rem;" onclick="openAIModal('${item.id}')">✎</button>
+    </div>`;
+
+  if (!items.length) {
+    return `
+      <div class="ws-section-label">Action Items</div>
+      <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:4px;">No items yet.</div>
+      <button class="ws-nested-add" onclick="openAIModal(null,'${wsId}')">+ Add action item</button>`;
+  }
+
+  return `
+    <div class="ws-section-label" style="display:flex;align-items:center;justify-content:space-between;">
+      <span>Action Items <span style="font-weight:400;color:var(--text-muted);">(${open.length} open${done.length ? ', ' + done.length + ' done' : ''})</span></span>
+      <button class="ws-nested-add" onclick="openAIModal(null,'${wsId}')">+ Add</button>
+    </div>
+    <div class="ws-nested-items">
+      ${open.map(renderNested).join('')}
+      ${done.map(renderNested).join('')}
+    </div>`;
+}
+
+// ── Render cards ──
+function renderWorkstreams() {
+  const grid = document.getElementById('ws-grid');
+  if (!workstreams.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="icon">🗂</div>Add your first workstream</div>`;
+    return;
+  }
+
+  const wsSort = document.getElementById('ws-sort')?.value || 'status';
+  const wsStatusOrder = { inprogress: 0, blocked: 1, notstarted: 2, done: 3 };
+  if (wsSort === 'az')       workstreams = [...workstreams].sort((a,b) => a.name.localeCompare(b.name));
+  else workstreams = [...workstreams].sort((a,b) => (wsStatusOrder[a.status]??9) - (wsStatusOrder[b.status]??9));
+
+  const phaseDotClass = { inprogress: '', notstarted: 'notstarted', blocked: 'blocked', done: 'done' };
+
+  grid.innerHTML = workstreams.map(ws => {
+    const phases = (ws.phases || []);
+    const links  = (ws.links  || []);
+
+    const phasesHtml = phases.length ? `
+      <div class="ws-section-label">Phasing Plan</div>
+      <div class="ws-phases-list">
+        ${phases.map(ph => `
+          <div class="ws-phase-row">
+            <div class="ws-phase-dot ${phaseDotClass[ph.status] || ''}"></div>
+            <span class="ws-phase-name">${escHtml(ph.name)}</span>
+            ${ph.target ? `<span class="badge badge-${ph.status === 'done' ? 'done' : ph.status === 'blocked' ? 'high' : ph.status === 'inprogress' ? 'inprogress' : 'notstarted'}" style="font-size:0.65rem;padding:1px 6px;">${escHtml(ph.target)}</span>` : ''}
+            <div class="ws-phase-mini-bar"><div class="ws-phase-mini-fill" style="width:${ph.progress||0}%"></div></div>
+            <span class="ws-phase-pct">${ph.progress||0}%</span>
+          </div>
+          ${(ph.features||[]).filter(f=>f).length ? `
+            <div class="ws-phase-features">
+              ${(ph.features||[]).filter(f=>f).map(f => `<span class="ws-feature-chip">${escHtml(f)}</span>`).join('')}
+            </div>` : ''}`).join('')}
+      </div>` : '';
+
+    const linksHtml = links.length ? `
+      <div class="ws-section-label">Links</div>
+      <div class="ws-links-row">
+        ${links.map(lk => lk.url
+          ? `<a class="ws-link-chip" href="${escHtml(lk.url)}" target="_blank" rel="noopener">🔗 ${escHtml(lk.label || lk.url)}</a>`
+          : '').join('')}
+      </div>` : '';
+
+    return `
+      <div class="ws-card">
+        <div class="ws-header">
+          <div class="ws-header-left">
+            <div class="ws-title">${escHtml(ws.name)}</div>
+            ${ws.tagline ? `<div class="ws-subtitle">${escHtml(ws.tagline)}</div>` : ''}
+          </div>
+          <div class="ws-header-right">
+            <span class="badge badge-${ws.status}">${wsStatusLabel[ws.status]}</span>
+            ${ ws.health ? `<span title="Project Health" style="font-size:1.05rem;margin-left:4px;">${ws.health==='green'?'🟢':ws.health==='yellow'?'🟡':'🔴'}</span>` : '' }
+          </div>
+        </div>
+        ${phasesHtml}
+        ${linksHtml}
+        ${ws.update ? `<div class="ws-update">${escHtml(ws.update)}</div>` : ''}
+        ${renderWSNestedItems(ws.id)}
+        <div class="ws-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openWSModal('${ws.id}')">✎ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteWS('${ws.id}')">Delete</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+// WINS
+// ════════════════════════════════════════
+function openWinModal(id) {
+  document.getElementById('win-modal-title').textContent = id ? 'Edit Entry' : 'Log a Win';
+  document.getElementById('win-edit-id').value = id || '';
+  if (id) {
+    const w = wins.find(w => w.id === id);
+    document.getElementById('win-title').value = w.title;
+    document.getElementById('win-type').value = w.type;
+    document.getElementById('win-date').value = w.date || '';
+    document.getElementById('win-desc').value = w.desc || '';
+  } else {
+    document.getElementById('win-title').value = '';
+    document.getElementById('win-type').value = 'win';
+    document.getElementById('win-date').value = new Date().toISOString().slice(0,10);
+    document.getElementById('win-desc').value = '';
+  }
+  openModal('win-modal');
+}
+
+function saveWin() {
+  const title = document.getElementById('win-title').value.trim();
+  if (!title) { alert('Title is required.'); return; }
+  const id = document.getElementById('win-edit-id').value;
+  const item = {
+    id: id || uid(),
+    title,
+    type: document.getElementById('win-type').value,
+    date: document.getElementById('win-date').value,
+    desc: document.getElementById('win-desc').value.trim(),
+  };
+  if (id) {
+    wins = wins.map(w => w.id === id ? item : w);
+  } else {
+    wins.push(item);
+  }
+  save('win_items', wins);
+  closeModal('win-modal');
+  renderWins();
+}
+
+function deleteWin(id) {
+  if (!confirm('Delete this entry?')) return;
+  wins = wins.filter(w => w.id !== id);
+  save('win_items', wins);
+  renderWins();
+}
+
+function renderWins() {
+  const winsSortVal = document.getElementById('wins-sort')?.value || 'newest';
+  const winSortFn = winsSortVal === 'az' ? (a,b) => a.title.localeCompare(b.title) : (a,b) => (b.date||'').localeCompare(a.date||'');
+  const winList = wins.filter(w => w.type === 'win').sort(winSortFn);
+  const shoutList = wins.filter(w => w.type === 'shoutout').sort(winSortFn);
+
+  document.getElementById('wins-count').textContent = winList.length;
+  document.getElementById('shoutout-count').textContent = shoutList.length;
+
+  const renderWinItem = (w) => `
+    <div class="win-item">
+      <div class="win-emoji">${w.type === 'win' ? '🏆' : '💬'}</div>
+      <div class="win-body">
+        <div class="win-title">${escHtml(w.title)}</div>
+        ${w.date ? `<div class="win-date">${fmtDate(w.date)}</div>` : ''}
+        ${w.desc ? `<div class="win-desc">${escHtml(w.desc)}</div>` : ''}
+      </div>
+      <div class="item-actions">
+        <button class="icon-btn" onclick="openWinModal('${w.id}')">✎</button>
+        <button class="icon-btn" onclick="deleteWin('${w.id}')">🗑</button>
+      </div>
+    </div>`;
+
+  document.getElementById('wins-list').innerHTML = winList.length
+    ? winList.map(renderWinItem).join('')
+    : `<div class="empty-state"><div class="icon">🏆</div>Log your first win!</div>`;
+
+  document.getElementById('shoutout-list').innerHTML = shoutList.length
+    ? shoutList.map(renderWinItem).join('')
+    : `<div class="empty-state"><div class="icon">💬</div>Add shoutouts or feedback</div>`;
+}
+
+// ════════════════════════════════════════
+// L&D
+// ════════════════════════════════════════
+const ldTypeIcon  = { book: '📖', course: '🎓', skill: '🛠', goal: '🎯', other: '💡' };
+const ldTypeLabel = { book: 'Book', course: 'Course', skill: 'Skill', goal: 'Goal', other: 'Other' };
+
+function openLDModal(id) {
+  document.getElementById('ld-modal-title').textContent = id ? 'Edit L&D Item' : 'Add L&D Item';
+  document.getElementById('ld-edit-id').value = id || '';
+  if (id) {
+    const item = ldItems.find(i => i.id === id);
+    document.getElementById('ld-title').value = item.title;
+    document.getElementById('ld-type').value = item.type;
+    document.getElementById('ld-status').value = item.status;
+    document.getElementById('ld-notes').value = item.notes || '';
+  } else {
+    document.getElementById('ld-title').value = '';
+    document.getElementById('ld-type').value = 'book';
+    document.getElementById('ld-status').value = 'inprogress';
+    document.getElementById('ld-notes').value = '';
+  }
+  openModal('ld-modal');
+}
+
+function saveLDItem() {
+  const title = document.getElementById('ld-title').value.trim();
+  if (!title) { alert('Title is required.'); return; }
+  const id = document.getElementById('ld-edit-id').value;
+  const existing = id ? ldItems.find(i => i.id === id) : null;
+  const item = {
+    id: id || uid(),
+    title,
+    type: document.getElementById('ld-type').value,
+    status: document.getElementById('ld-status').value,
+    notes: document.getElementById('ld-notes').value.trim(),
+    addedAt: existing ? existing.addedAt : Date.now(),
+  };
+  if (id) {
+    ldItems = ldItems.map(i => i.id === id ? item : i);
+  } else {
+    ldItems.push(item);
+  }
+  save('ld_items', ldItems);
+  closeModal('ld-modal');
+  renderLD();
+}
+
+function deleteLDItem(id) {
+  if (!confirm('Delete this item?')) return;
+  ldItems = ldItems.filter(i => i.id !== id);
+  save('ld_items', ldItems);
+  renderLD();
+}
+
+function renderLD() {
+  const ldSortVal = document.getElementById('ld-sort')?.value || 'status';
+  const ldSortFn = (a, b) => {
+    if (ldSortVal === 'az') return a.title.localeCompare(b.title);
+    if (ldSortVal === 'newest') return b.addedAt - a.addedAt;
+    return 0;
+  };
+  const inProgress = ldItems.filter(i => i.status !== 'done').sort(ldSortFn);
+  const done = ldItems.filter(i => i.status === 'done').sort(ldSortFn);
+
+  document.getElementById('ld-inprogress-count').textContent = inProgress.length;
+  document.getElementById('ld-done-count').textContent = done.length;
+
+  const renderLDItem = (item) => `
+    <div class="ld-item">
+      <div class="ld-type-icon">${ldTypeIcon[item.type]}</div>
+      <div class="ld-body">
+        <div class="ld-title">${escHtml(item.title)}</div>
+        <div class="ld-meta">
+          <span class="badge badge-${item.status === 'done' ? 'done' : item.status === 'inprogress' ? 'inprogress' : 'notstarted'}">
+            ${item.status === 'done' ? 'Done' : item.status === 'inprogress' ? 'In Progress' : 'Not Started'}
+          </span>
+          <span style="font-size:0.73rem;color:var(--text-muted)">${ldTypeLabel[item.type]}</span>
+        </div>
+        ${item.notes ? `<div class="ld-notes">${escHtml(item.notes)}</div>` : ''}
+      </div>
+      <div class="item-actions">
+        <button class="icon-btn" onclick="openLDModal('${item.id}')">✎</button>
+        <button class="icon-btn" onclick="deleteLDItem('${item.id}')">🗑</button>
+      </div>
+    </div>`;
+
+  document.getElementById('ld-inprogress-list').innerHTML = inProgress.length
+    ? inProgress.map(renderLDItem).join('')
+    : `<div class="empty-state"><div class="icon">📚</div>Add something you're learning</div>`;
+
+  document.getElementById('ld-done-list').innerHTML = done.length
+    ? done.map(renderLDItem).join('')
+    : `<div class="empty-state"><div class="icon">✅</div>Completed items appear here</div>`;
+}
+
+// ════════════════════════════════════════
+// INBOX / THINGS TO KNOW
+// ════════════════════════════════════════
+let inboxItems = load('inbox_items', []);
+
+const inboxSourceIcon  = { slack: '💬', email: '📧', meeting: '🗓', doc: '📄', other: '💡' };
+const inboxSourceLabel = { slack: 'Slack', email: 'Email', meeting: 'Meeting', doc: 'Doc', other: 'Other' };
+const inboxDestLabel   = { 'action-items': 'Action Items', workstreams: 'Workstreams', wins: 'Key Decisions & Wins', ld: 'L&D', '': '' };
+
+function openInboxModal(id) {
+  document.getElementById('inbox-modal-title').textContent = id ? 'Edit Item' : 'Add Thread / Note';
+  document.getElementById('inbox-edit-id').value = id || '';
+  if (id) {
+    const item = inboxItems.find(i => i.id === id);
+    document.getElementById('inbox-title').value   = item.title;
+    document.getElementById('inbox-source').value  = item.source;
+    document.getElementById('inbox-dest').value    = item.dest || '';
+    document.getElementById('inbox-body').value    = item.body || '';
+    document.getElementById('inbox-actions').value = item.actions || '';
+  } else {
+    document.getElementById('inbox-title').value   = '';
+    document.getElementById('inbox-source').value  = 'slack';
+    document.getElementById('inbox-dest').value    = '';
+    document.getElementById('inbox-body').value    = '';
+    document.getElementById('inbox-actions').value = '';
+  }
+  openModal('inbox-modal');
+}
+
+function saveInboxItem() {
+  const title = document.getElementById('inbox-title').value.trim();
+  if (!title) { alert('Title is required.'); return; }
+  const id = document.getElementById('inbox-edit-id').value;
+  const existing = id ? inboxItems.find(i => i.id === id) : null;
+  const item = {
+    id: id || uid(),
+    title,
+    source:  document.getElementById('inbox-source').value,
+    dest:    document.getElementById('inbox-dest').value,
+    body:    document.getElementById('inbox-body').value.trim(),
+    actions: document.getElementById('inbox-actions').value.trim(),
+    processed: existing ? existing.processed : false,
+    addedAt: existing ? existing.addedAt : Date.now(),
+  };
+  if (id) {
+    inboxItems = inboxItems.map(i => i.id === id ? item : i);
+  } else {
+    inboxItems.push(item);
+  }
+  save('inbox_items', inboxItems);
+  closeModal('inbox-modal');
+  renderInbox();
+}
+
+function toggleInboxProcessed(id) {
+  inboxItems = inboxItems.map(i => i.id === id ? { ...i, processed: !i.processed } : i);
+  save('inbox_items', inboxItems);
+  renderInbox();
+}
+
+function deleteInboxItem(id) {
+  if (!confirm('Delete this item?')) return;
+  inboxItems = inboxItems.filter(i => i.id !== id);
+  save('inbox_items', inboxItems);
+  renderInbox();
+}
+
+function renderInbox() {
+  const sortVal = document.getElementById('inbox-sort')?.value || 'newest';
+
+  let unprocessed = inboxItems.filter(i => !i.processed);
+  let processed   = inboxItems.filter(i => i.processed);
+
+  const sortFn = sortVal === 'az'
+    ? (a, b) => a.title.localeCompare(b.title)
+    : (a, b) => b.addedAt - a.addedAt;
+
+  unprocessed = unprocessed.sort(sortFn);
+  processed   = processed.sort(sortFn);
+
+  document.getElementById('inbox-unprocessed-count').textContent = unprocessed.length;
+  document.getElementById('inbox-processed-count').textContent   = processed.length;
+
+  const renderInboxItem = (item) => `
+    <div class="item-row ${item.processed ? 'done' : ''}">
+      <input class="item-check" type="checkbox" ${item.processed ? 'checked' : ''} onchange="toggleInboxProcessed('${item.id}')" title="Mark as processed" />
+      <div class="item-body">
+        <div class="item-title">${escHtml(item.title)}</div>
+        <div class="item-meta" style="margin-top:5px;gap:6px;">
+          <span class="source-badge">${inboxSourceIcon[item.source]} ${inboxSourceLabel[item.source]}</span>
+          ${item.dest ? `<span class="badge badge-inprogress" style="font-size:0.7rem;">→ ${inboxDestLabel[item.dest]}</span>` : ''}
+          <span style="font-size:0.7rem;color:var(--text-muted)">${new Date(item.addedAt).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span>
+        </div>
+        ${item.actions ? `<div style="font-size:0.78rem;color:var(--text-muted);margin-top:6px;white-space:pre-wrap;border-left:2px solid var(--border);padding-left:8px;">${escHtml(item.actions)}</div>` : ''}
+        ${!item.processed && item.actions ? `<button class="btn btn-ghost btn-sm" style="margin-top:8px;" onclick="openExtractModal('${item.id}')">↗ Create Action Items</button>` : ''}
+      </div>
+      <div class="item-actions">
+        <button class="icon-btn" title="Edit" onclick="openInboxModal('${item.id}')">✎</button>
+        <button class="icon-btn" title="Delete" onclick="deleteInboxItem('${item.id}')">🗑</button>
+      </div>
+    </div>`;
+
+  document.getElementById('inbox-unprocessed-list').innerHTML = unprocessed.length
+    ? unprocessed.map(renderInboxItem).join('')
+    : `<div class="empty-state"><div class="icon">📥</div>No unprocessed items</div>`;
+
+  document.getElementById('inbox-processed-list').innerHTML = processed.length
+    ? processed.map(renderInboxItem).join('')
+    : `<div class="empty-state"><div class="icon">✅</div>Processed items appear here</div>`;
+}
+
+// ════════════════════════════════════════
+// EXTRACT ACTION ITEMS FROM INBOX
+// ════════════════════════════════════════
+let _extractRows = []; // { title, priority, workstreamId, checked }
+
+function openExtractModal(inboxId) {
+  const item = inboxItems.find(i => i.id === inboxId);
+  if (!item) return;
+  document.getElementById('extract-inbox-id').value = inboxId;
+
+  // Parse action lines from the actions field
+  const lines = (item.actions || '').split('\n')
+    .map(l => l.replace(/^[-•*\d+\.]\s*/, '').trim())
+    .filter(l => l.length > 3);
+
+  _extractRows = lines.map(l => ({
+    title: l,
+    priority: 'medium',
+    workstreamId: item.dest === 'workstreams' ? '' : '',
+    checked: true
+  }));
+
+  renderExtractRows();
+  openModal('extract-modal');
+}
+
+function renderExtractRows() {
+  const wsOpts = `<option value="">— No workstream —</option>` +
+    workstreams.map(ws => `<option value="${ws.id}">${escHtml(ws.name)}</option>`).join('');
+
+  document.getElementById('extract-rows-list').innerHTML = _extractRows.length
+    ? _extractRows.map((row, i) => `
+      <div class="extract-row">
+        <input class="extract-check" type="checkbox" ${row.checked ? 'checked' : ''}
+          onchange="_extractRows[${i}].checked=this.checked" />
+        <div class="extract-body">
+          <input class="extract-title-input" type="text" value="${escHtml(row.title)}"
+            oninput="_extractRows[${i}].title=this.value" />
+          <div class="extract-selects">
+            <select onchange="_extractRows[${i}].priority=this.value">
+              <option value="high"   ${row.priority==='high'   ?'selected':''}>High</option>
+              <option value="medium" ${row.priority==='medium' ?'selected':''}>Medium</option>
+              <option value="low"    ${row.priority==='low'    ?'selected':''}>Low</option>
+            </select>
+            <select onchange="_extractRows[${i}].workstreamId=this.value">
+              ${wsOpts}
+            </select>
+          </div>
+        </div>
+      </div>`).join('')
+    : `<div class="empty-state"><div class="icon">📝</div>No actions found in this item. Add them in the edit view.</div>`;
+}
+
+function saveExtractedItems() {
+  const inboxId = document.getElementById('extract-inbox-id').value;
+  const toCreate = _extractRows.filter(r => r.checked && r.title.trim());
+
+  toCreate.forEach(row => {
+    const wsId   = row.workstreamId;
+    const wsName = wsId ? (workstreams.find(w => w.id === wsId)?.name || '') : '';
+    actionItems.push({
+      id: uid(),
+      title: row.title.trim(),
+      priority: row.priority,
+      workstreamId: wsId,
+      workstream: wsName,
+      due: '',
+      notes: `From inbox: ${(inboxItems.find(i => i.id === inboxId)?.title || '')}`,
+      done: false,
+      createdAt: Date.now()
+    });
+  });
+
+  save('ai_items', actionItems);
+  closeModal('extract-modal');
+  renderInbox();
+  renderWorkstreams();
+}
+
+// ── Seed inbox items from workstream analysis ──
+function seedInboxItems() {
+  const defaults = [
+    {
+      id: 'inbox_item_offers_terms',
+      title: 'Item Offer Terms & Conditions – Decision Made (Aug 17)',
+      source: 'slack',
+      dest: 'action-items',
+      body: 'Decision: Introducing a new T&C modal as MVP pattern for coupon and single-unit item offers, surfaced from item tile and PDP. Multi-unit offers use existing eligible items modal. Cart scoped as fast follow. Target launch: Sep 30, 2026.\n\nSource: platform-papertrail Slack (Aug 17). Bob flagged two language changes: (1) multi-unit terms section should start collapsed, (2) disclaimer language on MILOS offer sheet needs to be updated to call out stackability.',
+      actions: '- Update MILOS offer sheet disclaimer language to address stackability\n- Finalize Cart requirements and fast follow timeline\n- Engineering to finalize WBS and highlight any delivery risks',
+      processed: false,
+      addedAt: Date.now() - 1000
+    },
+    {
+      id: 'inbox_coupon_weekly_aug17',
+      title: 'Coupon Page Enhancements – Weekly Update Aug 17',
+      source: 'slack',
+      dest: 'workstreams',
+      body: 'From prj-coupons-page-enhancements (Aug 17):\n\n• Still awaiting final BGC demo date from BD\n• Transaction History M1: on track for R08 (Redeemed Coupon History + Savings dashboard)\n• Deal Filter in Global Search: tagged for R08\n• Sorting & Filtering M3: dev in progress, target R10 — Brand Filters & Nutritional Attribute Filters mocks ready for BGC demo\n• Coupon Merchandising M1 (Deep links, banner, carousel): in testing, targeting R09\n• Custom Filters through Inmar: admin RPC in dev; retailer/Inmar partnership details pending\n• Wakefern items (Guest CX M2, Savings Dashboard, Popular/Value Sort, Search bar): Q4\'26 start pending BD/TPM confirmation',
+      actions: '- Chase BD for final BGC demo date\n- Confirm BD/TPM start date for all Wakefern Q4 items\n- Track Sorting & Filtering M3 dev progress toward R10\n- Validate Coupon Merchandising M1 in testing, confirm R09 readiness',
+      processed: false,
+      addedAt: Date.now() - 2000
+    },
+    {
+      id: 'inbox_continuity_offers_status',
+      title: 'Continuity Offers – Internal MVP Pilot Status',
+      source: 'doc',
+      dest: 'workstreams',
+      body: 'From Discounting + Offer Tooling Planner (Aug 13):\n\n• Continuity Offers implementation: Next Goal is Internal Pilot. Dev complete targeted Aug 31 (Adi Thakur / Praneeth Vaddepalli)\n• Continuity offers design: target through Aug 24\n• [Cub] New offer type - Continuity offers (PCR-2446): Status is "Pushing to cancel" — Adi Thakur\n• Marketing has expressed interest in paying for a continuity offer test (from sprint retro notes)\n\nExpanding to more offer types and merchandising UI after internal MVP pilot.',
+      actions: '- Confirm internal pilot scope and readiness — is Aug 31 dev complete date still holding?\n- Clarify Cub continuity offer cancellation decision and impact\n- Follow up with marketing on continuity offer test interest\n- Confirm next offer types and merchandising UI post-pilot plan',
+      processed: false,
+      addedAt: Date.now() - 3000
+    },
+    {
+      id: 'inbox_wakefern_q4_items',
+      title: 'Wakefern Q4 Items – Pending BD/TPM Confirmation',
+      source: 'doc',
+      dest: 'action-items',
+      body: 'From Hero Project doc + Platform H2 OKR tracker (Aug 12–17):\n\nAll of the following are approved but blocked on BD/TPM confirmation to start Q4\'26:\n• Guest Coupon Experience M2 & Savings Dashboard enhancements\n• Popular & Value Sorting (using Inmar as source of logic for MVP)\n• Search bar (aligned on SRS path)\n• Guest Coupon Clip CTA customization (w/ Commerce Experience)\n• Guest users on item tile & PDP (w/ Commerce Experience)\n\nDeprioritized (BD working on Wakefern follow-up to confirm alignment):\n• Brand A to Z sort\n• Page UI match',
+      actions: '- Follow up with BD/TPM on confirmation timeline for Q4\'26 Wakefern work start\n- Confirm BD is scheduling follow-up with Wakefern on deprioritized features\n- Ensure Wakefern LOI / commercial alignment is documented before Q4 start',
+      processed: false,
+      addedAt: Date.now() - 4000
+    },
+    {
+      id: 'inbox_3p_retailer_integration',
+      title: '3P Retailer Discount Integration – Architecture Pattern',
+      source: 'doc',
+      dest: 'workstreams',
+      body: 'From Glean memory (Jul 26):\n\nBuilding an integration pattern to allow retailers to outsource real-time basket and item discount evaluation to their existing 3P providers. This is an active project alongside the SFP Coupon Page work.\n\nAlso from planner: Brainstorm on future 3PI patterns with Vinay Rai and Wakefern substitution asks underway. Sub pricing fix (substitutes priced at sale price on original order date) in scope for Wakefern.',
+      actions: '- Confirm ERD/architecture status for 3P integration pattern\n- Align with Vinay Rai on 3PI patterns brainstorm outcomes\n- Track Wakefern substitution pricing (sale price on original order date) implementation status',
+      processed: false,
+      addedAt: Date.now() - 5000
+    },
+    {
+      id: 'inbox_discounting_ai',
+      title: 'Discounting x AI – Doc Review Pending for Zain',
+      source: 'slack',
+      dest: 'action-items',
+      body: 'From Discounting sprint standup doc:\n\n"Finish up Discounting x AI doc for review for Zain (Kickoff LLM project channel)"\n\nRelated tooling ideas captured in planner:\n1. Slack-based prompt to ask if we can support an offer type, eventually providing setup guidance\n2. Holistic interactive documentation on all supported offer types across UDP, IPP, Catalog, API/3P (AppCard, Inmar, etc.) — potentially AI-powered\n3. Automated e2e offer testing (Grant Custard)',
+      actions: '- Finalize Discounting x AI doc and share with Zain\n- Kick off LLM project Slack channel\n- Align on which AI tooling ideas to prioritize for the team',
+      processed: false,
+      addedAt: Date.now() - 6000
+    },
+    {
+      id: 'inbox_bgc_demo_readiness',
+      title: 'BGC (Brookshire\'s) Demo – Date TBD, Mocks Ready',
+      source: 'slack',
+      dest: 'action-items',
+      body: 'From weekly update (Aug 17) + Hero Project doc:\n\nBrookshire\'s Grocery Company (BGC) demo is targeting Aug\'26 but final date is still awaiting confirmation from BD.\n\nFeatures with UX mocks ready for demo:\n• Brand Filters (prototype linked in Slack)\n• Nutritional Attribute Filters (prototype linked in Slack)\n• Custom Filters through Inmar (mocks ready, impl details pending)\n• Product UPC Scan (Sprouts version for demo)\n\nAlignment by feature doc exists for demo scope.',
+      actions: '- Chase BD for confirmed BGC demo date ASAP (targeting Aug\'26)\n- Confirm all mock prototypes are final and demo-ready\n- Align with Inmar on implementation details ahead of demo\n- Validate Sprouts UPC scan is demo-ready',
+      processed: false,
+      addedAt: Date.now() - 7000
+    }
+  ];
+  defaults.forEach(d => {
+    if (!inboxItems.find(i => i.id === d.id)) {
+      inboxItems.push(d);
+    }
+  });
+  save('inbox_items', inboxItems);
+}
+
+// ── Seed default workstreams ──
+function seedWorkstreams() {
+  const defaults = [
+    {
+      id: 'ws_continuity_offers',
+      name: 'Continuity Offers',
+      tagline: 'Internal MVP Pilot — unit & spend-based item continuity offers',
+      status: 'inprogress',
+      progress: 70,
+      update: 'Dev complete targeting Aug 31. Design through Aug 24. Internal pilot next. Cub PCR pushing to cancel. Marketing interested in funding a test.',
+      phases: [
+        { id: 'ph_co1', name: 'Design', status: 'inprogress', progress: 90, target: 'Aug 24' },
+        { id: 'ph_co2', name: 'Implementation – Internal Pilot', status: 'inprogress', progress: 70, target: 'Aug 31' },
+        { id: 'ph_co3', name: 'Expanded Offer Types + Merchandising UI', status: 'notstarted', progress: 0, target: 'Q4' }
+      ],
+      links: [
+        { label: 'PCR-2446 (Cub)', url: 'https://instacart.atlassian.net/browse/PCR-2446' },
+        { label: 'Offer Tooling Planner', url: 'https://docs.google.com/spreadsheets/d/17nKqltDc4cJ-RuXv5X3MAS7Hu7_jdINCBqNE1gWgKXs' }
+      ],
+      updatedAt: Date.now()
+    },
+    {
+      id: 'ws_coupon_page',
+      name: 'Coupon Page Enhancements',
+      tagline: 'SFP coupon page – filtering, merchandising, transaction history',
+      status: 'inprogress',
+      progress: 60,
+      update: 'Awaiting final BGC demo date from BD. Custom Filters through Inmar: admin RPC in dev; retailer/Inmar partnership details pending.',
+      phases: [
+        { id: 'ph_cp1', name: 'Transaction History M1 (Redeemed history + Savings dashboard)', status: 'inprogress', progress: 85, target: 'R08' },
+        { id: 'ph_cp2', name: 'Deal Filter in Global Search', status: 'inprogress', progress: 80, target: 'R08' },
+        { id: 'ph_cp3', name: 'Coupon Merchandising M1 (Deep links, Banner, Carousel)', status: 'inprogress', progress: 70, target: 'R09' },
+        { id: 'ph_cp4', name: 'Sorting & Filtering M3 (Brand + Nutritional filters)', status: 'inprogress', progress: 50, target: 'R10' },
+        { id: 'ph_cp5', name: 'Custom Filters through Inmar', status: 'inprogress', progress: 30, target: 'BGC Demo' }
+      ],
+      links: [
+        { label: 'Hero Project PRD', url: 'https://docs.google.com/document/d/1mUBz4Pj-rG5bwsWfMYic0yKpxP9NwkYEaM-bq9kYUVo' },
+        { label: 'SFX Coupon Experience PRD', url: 'https://docs.google.com/document/d/1TTWQZH4s0J-jd8-tbIQjoI1kQxXEr6BbA_CjMGZhWb8' },
+        { label: 'H2 OKR Tracker', url: 'https://docs.google.com/spreadsheets/d/1N8PEA--c_soJ014vj58q_-Dus8tOzFRbdTtW3VXaQSM' }
+      ],
+      updatedAt: Date.now()
+    },
+    {
+      id: 'ws_item_offer_terms',
+      name: 'Item Offer Terms & Conditions',
+      tagline: 'Legal-required T&C modal for item tile, PDP, offer sheet',
+      status: 'inprogress',
+      progress: 75,
+      update: 'Decision finalized Aug 17. T&C modal for coupon/single-unit offers. Cart is fast follow. Target launch Sep 30, 2026. MILOS disclaimer update and eng WBS in progress.',
+      phases: [
+        { id: 'ph_tc1', name: 'Item Tile + PDP – Legal Sign-off', status: 'done', progress: 100, target: 'Aug 17' },
+        { id: 'ph_tc2', name: 'Update MILOS offer sheet disclaimer (stackability)', status: 'inprogress', progress: 20, target: '' },
+        { id: 'ph_tc3', name: 'Eng WBS + delivery risk review', status: 'inprogress', progress: 30, target: '' },
+        { id: 'ph_tc4', name: 'Cart fast follow', status: 'notstarted', progress: 0, target: 'Sep 30' }
+      ],
+      links: [
+        { label: 'Design Deck', url: 'https://docs.google.com/presentation/d/191wJX8Gw_1qQE57XOnCAMpcFpt_dH55GWQ3rntwyiks' }
+      ],
+      updatedAt: Date.now()
+    },
+    {
+      id: 'ws_wakefern_q4',
+      name: 'Wakefern Q4 Requirements',
+      tagline: 'Coupon page search, sorting, guest experience enhancements',
+      status: 'notstarted',
+      progress: 10,
+      update: 'All items approved. Awaiting BD/TPM confirmation to start Q4\'26. BD scheduling follow-up with Wakefern on deprioritized features.',
+      phases: [
+        { id: 'ph_wf1', name: 'Search bar (SRS path)', status: 'notstarted', progress: 0, target: 'Q4\'26' },
+        { id: 'ph_wf2', name: 'Guest CX M2 + Savings Dashboard', status: 'notstarted', progress: 0, target: 'Q4\'26' },
+        { id: 'ph_wf3', name: 'Popular & Value Sorting (Inmar logic)', status: 'notstarted', progress: 0, target: 'Q4\'26' },
+        { id: 'ph_wf4', name: 'CTA customization + Guest users on tile/PDP', status: 'notstarted', progress: 0, target: 'Q4\'26' }
+      ],
+      links: [
+        { label: 'PCR-7783 (Search)', url: 'https://instacart.atlassian.net/browse/PCR-7783' },
+        { label: 'PCR-7937 (Guest CTA)', url: 'https://instacart.atlassian.net/browse/PCR-7937' },
+        { label: 'PCR-8048 (Value Sort)', url: 'https://instacart.atlassian.net/browse/PCR-8048' },
+        { label: 'Escalation Notes', url: 'https://docs.google.com/document/d/1tJUBG2YNqw469ABDFcYvryXQ_wC8xmynktkN7VybFGM' }
+      ],
+      updatedAt: Date.now()
+    },
+    {
+      id: 'ws_3p_integration',
+      name: '3P Retailer Discount Integration',
+      tagline: 'Allow retailers to outsource basket/item discount evaluation to 3P providers',
+      status: 'inprogress',
+      progress: 30,
+      update: 'Architecture pattern in progress. Brainstorm with Vinay Rai on 3PI patterns underway. Wakefern substitution pricing (sale price at original order date) in scope.',
+      phases: [
+        { id: 'ph_3p1', name: 'Architecture / ERD', status: 'inprogress', progress: 40, target: '' },
+        { id: 'ph_3p2', name: 'Wakefern substitution pricing (PCR-5416)', status: 'inprogress', progress: 20, target: '' },
+        { id: 'ph_3p3', name: 'Implementation + rollout', status: 'notstarted', progress: 0, target: '' }
+      ],
+      links: [
+        { label: 'PCR-5416 (Wakefern subs)', url: 'https://instacart.atlassian.net/browse/PCR-5416' }
+      ],
+      updatedAt: Date.now()
+    },
+    {
+      id: 'ws_discounting_ai',
+      name: 'Discounting x AI',
+      tagline: 'LLM-powered offer tooling and documentation',
+      status: 'notstarted',
+      progress: 10,
+      update: 'Doc for Zain in progress. Ideas: Slack-based offer support prompt, interactive offer type docs across UDP/IPP/Catalog/3P, automated e2e offer testing.',
+      phases: [
+        { id: 'ph_ai1', name: 'Discounting x AI doc – review with Zain', status: 'inprogress', progress: 50, target: '' },
+        { id: 'ph_ai2', name: 'LLM project channel kickoff', status: 'notstarted', progress: 0, target: '' },
+        { id: 'ph_ai3', name: 'Interactive offer type documentation tool', status: 'notstarted', progress: 0, target: '' },
+        { id: 'ph_ai4', name: 'Automated e2e offer testing', status: 'notstarted', progress: 0, target: '' }
+      ],
+      links: [],
+      updatedAt: Date.now()
+    }
+  ];
+  defaults.forEach(d => {
+    if (!workstreams.find(w => w.id === d.id)) {
+      workstreams.push(d);
+    }
+  });
+  save('ws_items', workstreams);
+}
+
+// ── Init ──
+seedInboxItems();
+seedWorkstreams();
+setHeaderDate();
+renderActionItems();
+</script>
+</body>
+</html>
